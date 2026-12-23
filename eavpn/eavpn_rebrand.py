@@ -203,6 +203,7 @@ def install_logo(res_dir: Path):
         resized = img.resize((px, px), Image.LANCZOS)
         resized.save(d / "ic_launcher.png", "PNG")
         resized.save(d / "ic_launcher_round.png", "PNG")
+        resized.save(d / "ic_launcher_foreground.png", "PNG")
 
     # Update Adaptive Icons (Android 8+)
     anydpi = res_dir / "mipmap-anydpi-v26"
