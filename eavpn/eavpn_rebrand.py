@@ -155,7 +155,6 @@ def install_colors_and_theme(res_dir: Path):
         <item name="android:windowBackground">{NAVY_BG}</item>
         <item name="android:statusBarColor">{NAVY_BG}</item>
         <item name="android:navigationBarColor">{NAVY_SURFACE}</item>
-        <item name="colorSurface">{NAVY_SURFACE}</item>
         <item name="colorPrimary">{ACCENT_BLUE}</item>"""
 
             # Only inject if not already injected
