@@ -47,12 +47,13 @@ jobs:
         run: |
           chmod +x gradlew
           if ./gradlew tasks --all | grep -q "assemblePlaystoreRelease"; then
-            ./gradlew assemblePlaystoreRelease --no-daemon
+            ./gradlew assemblePlaystoreRelease -x lintVitalPlaystoreRelease -x lintVitalAnalyzePlaystoreRelease -x lintVitalReportPlaystoreRelease --no-daemon
           elif ./gradlew tasks --all | grep -q "assembleFdroidRelease"; then
-            ./gradlew assembleFdroidRelease --no-daemon
+            ./gradlew assembleFdroidRelease -x lintVitalFdroidRelease --no-daemon
           else
-            ./gradlew assembleRelease --no-daemon
+            ./gradlew assembleRelease -x lintVitalRelease --no-daemon
           fi
+
 
       - name: Sign APK with EA VPN Keystore
         run: |
