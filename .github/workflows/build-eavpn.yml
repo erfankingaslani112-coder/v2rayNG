@@ -1,0 +1,91 @@
+name: Build EA VPN APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+
+jobs:
+  build-eavpn:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Python & Pillow
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow for icon generation
+        run: pip install pillow
+
+      - name: Download latest Xray Core (libv2ray.aar)
+        run: |
+          mkdir -p V2rayNG/app/libs
+          if [ ! -f V2rayNG/app/libs/libv2ray.aar ]; then
+            AAR_URL=$(curl -s https://api.github.com/repos/2dust/AndroidLibXrayLite/releases/latest \
+              | grep -oE '"browser_download_url":\s*"[^"]*libv2ray\.aar"' \
+              | head -n 1 \
+              | cut -d '"' -f 4)
+            echo "Downloading libv2ray.aar from: $AAR_URL"
+            curl -L "$AAR_URL" -o V2rayNG/app/libs/libv2ray.aar
+          fi
+
+      - name: Apply EA VPN Rebrand & Navy UI
+        run: python3 eavpn/eavpn_rebrand.py
+
+      - name: Build Release APK
+        working-directory: V2rayNG
+        run: |
+          chmod +x gradlew
+          if ./gradlew tasks --all | grep -q "assemblePlaystoreRelease"; then
+            ./gradlew assemblePlaystoreRelease --no-daemon
+          elif ./gradlew tasks --all | grep -q "assembleFdroidRelease"; then
+            ./gradlew assembleFdroidRelease --no-daemon
+          else
+            ./gradlew assembleRelease --no-daemon
+          fi
+
+      - name: Sign APK with EA VPN Keystore
+        run: |
+          mkdir -p output_apks
+          keytool -genkeypair -v \
+            -keystore eavpn-release.jks \
+            -alias eavpn \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass eavpn123456 -keypass eavpn123456 \
+            -dname "CN=EA VPN, OU=Mobile, O=EA VPN, L=Tehran, C=IR"
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -r | head -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -r | head -n 1)
+
+          COUNT=0
+          for APK in $(find V2rayNG/app/build/outputs/apk -name "*.apk"); do
+            BASENAME=$(basename "$APK" .apk)
+            "$ZIPALIGN" -f -p 4 "$APK" "output_apks/${BASENAME}-aligned.apk"
+            "$APKSIGNER" sign \
+              --ks eavpn-release.jks \
+              --ks-key-alias eavpn \
+              --ks-pass pass:eavpn123456 \
+              --key-pass pass:eavpn123456 \
+              --out "output_apks/EA-VPN-${BASENAME}-signed.apk" \
+              "output_apks/${BASENAME}-aligned.apk"
+            rm -f "output_apks/${BASENAME}-aligned.apk"
+            COUNT=$((COUNT + 1))
+          done
+          echo "Signed $COUNT APK(s)."
+          ls -lh output_apks/
+
+      - name: Upload EA VPN Signed APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: EA-VPN-APK
+          path: output_apks/*.apk
