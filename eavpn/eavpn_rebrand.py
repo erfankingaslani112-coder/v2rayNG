@@ -161,7 +161,7 @@ def install_colors_and_theme(res_dir: Path):
             # Only inject if not already injected
             if "ea_injected" not in text:
                 text = re.sub(
-                    r'(<style\s+name="AppTheme[^"]*"[^>]*>)',
+                    r'(<style\s+name="AppTheme[^"]*"[^/>]*>)',
                     rf'\1<!-- ea_injected -->{inject_items}',
                     text,
                 )
